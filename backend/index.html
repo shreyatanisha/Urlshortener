@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SNIP — URL Shortener</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --border: #2a2a2a;
+    --accent: #e8ff00;
+    --accent2: #ff4d4d;
+    --text: #f0f0f0;
+    --muted: #666;
+    --mono: 'Space Mono', monospace;
+    --display: 'Bebas Neue', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Grid lines background ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(232,255,0,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232,255,0,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Header ── */
+  header {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 40px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: var(--display);
+    font-size: 2.4rem;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    text-shadow: 0 0 30px rgba(232,255,0,0.4);
+  }
+
+  .logo span { color: var(--text); }
+
+  .tag {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  /* ── Hero ── */
+  .hero {
+    position: relative;
+    z-index: 10;
+    padding: 80px 40px 60px;
+    max-width: 860px;
+  }
+
+  .hero h1 {
+    font-family: var(--display);
+    font-size: clamp(4rem, 10vw, 8rem);
+    line-height: 0.92;
+    letter-spacing: 0.02em;
+    color: var(--text);
+  }
+
+  .hero h1 em {
+    color: var(--accent);
+    font-style: normal;
+  }
+
+  .hero p {
+    margin-top: 24px;
+    color: var(--muted);
+    font-size: 1rem;
+    font-weight: 300;
+    letter-spacing: 0.02em;
+    max-width: 480px;
+  }
+
+  /* ── Main card ── */
+  .main {
+    position: relative;
+    z-index: 10;
+    padding: 0 40px 80px;
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 32px;
+    max-width: 1100px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 36px;
+  }
+
+  .card-label {
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── Form ── */
+  .field { margin-bottom: 20px; }
+
+  label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  input[type="text"], input[type="url"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    padding: 14px 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--muted); }
+
+  .options-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .btn {
+    width: 100%;
+    background: var(--accent);
+    color: #000;
+    font-family: var(--display);
+    font-size: 1.3rem;
+    letter-spacing: 0.1em;
+    border: none;
+    padding: 16px;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .btn:hover {
+    box-shadow: 0 0 30px rgba(232,255,0,0.35);
+    transform: translateY(-1px);
+  }
+
+  .btn:active { transform: translateY(0); }
+
+  .btn.loading { opacity: 0.7; pointer-events: none; }
+
+  /* ── Result ── */
+  .result {
+    display: none;
+    margin-top: 28px;
+    background: #0e1600;
+    border: 1px solid var(--accent);
+    padding: 24px;
+    animation: fadeUp 0.35s ease;
+  }
+
+  .result.show { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-label {
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  .result-url {
+    font-family: var(--mono);
+    font-size: 1.05rem;
+    color: var(--text);
+    word-break: break-all;
+    margin-bottom: 16px;
+  }
+
+  .result-actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn-sm {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    padding: 8px 14px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Error ── */
+  .error {
+    display: none;
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: rgba(255,77,77,0.08);
+    border: 1px solid var(--accent2);
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--accent2);
+    letter-spacing: 0.05em;
+  }
+
+  .error.show { display: block; }
+
+  /* ── Sidebar: Recent ── */
+  .recent-list { list-style: none; }
+
+  .recent-item {
+    border-bottom: 1px solid var(--border);
+    padding: 14px 0;
+    animation: fadeUp 0.3s ease;
+  }
+
+  .recent-item:first-child { padding-top: 0; }
+  .recent-item:last-child { border-bottom: none; }
+
+  .ri-code {
+    font-family: var(--display);
+    font-size: 1.1rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: text-shadow 0.2s;
+  }
+
+  .ri-code:hover { text-shadow: 0 0 12px rgba(232,255,0,0.6); }
+
+  .ri-url {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 280px;
+    margin-top: 2px;
+  }
+
+  .ri-meta {
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    color: #444;
+    margin-top: 4px;
+    display: flex;
+    gap: 12px;
+  }
+
+  .ri-clicks { color: var(--accent); }
+
+  /* ── Ticker ── */
+  .ticker-wrap {
+    position: relative;
+    z-index: 10;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+    white-space: nowrap;
+    padding: 10px 0;
+    margin-bottom: 40px;
+  }
+
+  .ticker {
+    display: inline-block;
+    animation: ticker 20s linear infinite;
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  @keyframes ticker {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+  }
+
+  /* ── Stats toast ── */
+  #toast {
+    position: fixed;
+    bottom: 32px;
+    right: 32px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    padding: 16px 20px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--text);
+    z-index: 999;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s;
+    pointer-events: none;
+    max-width: 300px;
+  }
+
+  #toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    header { padding: 20px; }
+    .hero { padding: 40px 20px 32px; }
+    .main { padding: 0 20px 60px; grid-template-columns: 1fr; }
+    .options-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">SNIP<span>.</span></div>
+  <div class="tag">URL Shortener v1.0</div>
+</header>
+
+<div class="ticker-wrap">
+  <div class="ticker">
+    &nbsp;SHORTEN YOUR LINKS &nbsp;·&nbsp; TRACK EVERY CLICK &nbsp;·&nbsp; CUSTOM ALIASES &nbsp;·&nbsp; POWERED BY FASTAPI &amp; POSTGRES &nbsp;·&nbsp;
+    SHORTEN YOUR LINKS &nbsp;·&nbsp; TRACK EVERY CLICK &nbsp;·&nbsp; CUSTOM ALIASES &nbsp;·&nbsp; POWERED BY FASTAPI &amp; POSTGRES &nbsp;·&nbsp;
+  </div>
+</div>
+
+<div class="hero">
+  <h1>MAKE IT<br /><em>SHORT.</em></h1>
+  <p>Paste a long URL, get a snappy link. Track clicks, use custom aliases.</p>
+</div>
+
+<div class="main">
+  <!-- Shorten form -->
+  <div class="card">
+    <div class="card-label">Shorten a URL</div>
+
+    <div class="field">
+      <label>Long URL *</label>
+      <input type="text" id="longUrl" placeholder="https://example.com/very/long/path?with=params" />
+    </div>
+
+    <div class="options-row">
+      <div class="field">
+        <label>Custom alias (optional)</label>
+        <input type="text" id="customCode" placeholder="my-link" maxlength="30" />
+      </div>
+      <div class="field">
+        <label>Lookup existing code</label>
+        <input type="text" id="statsCode" placeholder="abc123" maxlength="30" />
+      </div>
+    </div>
+
+    <button class="btn" id="shortenBtn" onclick="shortenUrl()">
+      ✂ SNIP IT
+    </button>
+
+    <button class="btn" style="background:var(--border);color:var(--muted);margin-top:10px;font-size:1rem;" onclick="lookupStats()">
+      LOOK UP STATS
+    </button>
+
+    <div class="error" id="errorBox"></div>
+
+    <div class="result" id="resultBox">
+      <div class="result-label">✓ Link created</div>
+      <div class="result-url" id="resultUrl"></div>
+      <div class="result-actions">
+        <button class="btn-sm" onclick="copyLink()">COPY</button>
+        <button class="btn-sm" onclick="openLink()">OPEN</button>
+        <button class="btn-sm" onclick="showStats()">STATS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="card">
+    <div class="card-label">Recent links</div>
+    <ul class="recent-list" id="recentList">
+      <li style="color:var(--muted);font-family:var(--mono);font-size:0.7rem;">Loading…</li>
+    </ul>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const API = 'http://localhost:8000';
+  let currentShortUrl = '';
+  let currentCode = '';
+
+  // ── Shorten ────────────────────────────────────────────────────────────────
+  async function shortenUrl() {
+    const url = document.getElementById('longUrl').value.trim();
+    const code = document.getElementById('customCode').value.trim();
+
+    clearState();
+
+    if (!url) return showError('Please enter a URL.');
+
+    setLoading(true);
+    try {
+      const res = await fetch(`${API}/shorten`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, custom_code: code || null }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Server error');
+
+      currentShortUrl = data.short_url;
+      currentCode = data.short_code;
+
+      document.getElementById('resultUrl').textContent = data.short_url;
+      document.getElementById('resultBox').classList.add('show');
+      loadRecent();
+    } catch (err) {
+      showError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // ── Stats lookup ───────────────────────────────────────────────────────────
+  async function lookupStats() {
+    const code = document.getElementById('statsCode').value.trim();
+    if (!code) return showError('Enter a short code to look up.');
+    clearState();
+    try {
+      const res = await fetch(`${API}/stats/${code}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Not found');
+      toast(`📊 ${data.short_code}: ${data.clicks} click${data.clicks !== 1 ? 's' : ''} · ${data.original_url.substring(0, 50)}…`);
+    } catch (err) {
+      showError(err.message);
+    }
+  }
+
+  // ── Copy / Open / Stats ────────────────────────────────────────────────────
+  function copyLink() {
+    navigator.clipboard.writeText(currentShortUrl).then(() => toast('Copied to clipboard!'));
+  }
+
+  function openLink() {
+    window.open(currentShortUrl, '_blank');
+  }
+
+  async function showStats() {
+    if (!currentCode) return;
+    const res = await fetch(`${API}/stats/${currentCode}`);
+    const data = await res.json();
+    toast(`📊 ${currentCode}: ${data.clicks} click${data.clicks !== 1 ? 's' : ''}`);
+  }
+
+  // ── Load recent ────────────────────────────────────────────────────────────
+  async function loadRecent() {
+    try {
+      const res = await fetch(`${API}/recent?limit=8`);
+      const data = await res.json();
+      const list = document.getElementById('recentList');
+      if (!data.length) {
+        list.innerHTML = '<li style="color:var(--muted);font-family:var(--mono);font-size:0.7rem;">No links yet.</li>';
+        return;
+      }
+      list.innerHTML = data.map(d => `
+        <li class="recent-item">
+          <div class="ri-code" onclick="navigator.clipboard.writeText('${d.short_url}').then(()=>toast('Copied!'))">${d.short_code}</div>
+          <div class="ri-url">${d.original_url}</div>
+          <div class="ri-meta">
+            <span class="ri-clicks">↑ ${d.clicks} clicks</span>
+            <span>${timeAgo(d.created_at)}</span>
+          </div>
+        </li>
+      `).join('');
+    } catch {
+      document.getElementById('recentList').innerHTML =
+        '<li style="color:var(--muted);font-family:var(--mono);font-size:0.7rem;">Backend offline.</li>';
+    }
+  }
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+  function showError(msg) {
+    const el = document.getElementById('errorBox');
+    el.textContent = '✗ ' + msg;
+    el.classList.add('show');
+  }
+
+  function clearState() {
+    document.getElementById('errorBox').classList.remove('show');
+    document.getElementById('resultBox').classList.remove('show');
+  }
+
+  function setLoading(v) {
+    document.getElementById('shortenBtn').classList.toggle('loading', v);
+    document.getElementById('shortenBtn').textContent = v ? '…' : '✂ SNIP IT';
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  function timeAgo(iso) {
+    const s = Math.floor((Date.now() - new Date(iso)) / 1000);
+    if (s < 60) return `${s}s ago`;
+    if (s < 3600) return `${Math.floor(s/60)}m ago`;
+    if (s < 86400) return `${Math.floor(s/3600)}h ago`;
+    return `${Math.floor(s/86400)}d ago`;
+  }
+
+  // ── Enter key ──────────────────────────────────────────────────────────────
+  document.getElementById('longUrl').addEventListener('keydown', e => {
+    if (e.key === 'Enter') shortenUrl();
+  });
+
+  // ── Init ───────────────────────────────────────────────────────────────────
+  loadRecent();
+  setInterval(loadRecent, 15000);
+</script>
+</body>
+</html>
